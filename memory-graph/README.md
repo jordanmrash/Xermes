@@ -21,7 +21,7 @@ FTS5 recall layer are this construct's addition.
 
 ```
 MEMORY.md (~2 KB, injected every turn)          pointers only
-  -> deep-memory.md sections                    prose digests
+  -> reference/ tier (topical digest files)     prose digests
     -> this SQLite graph                        structured facts (this directory)
       -> raw primary data (scans, era files)    verification tier
 ```

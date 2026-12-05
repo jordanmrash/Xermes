@@ -27,7 +27,8 @@ metadata:
 - A new durable fact appears (user statement or verified document) and needs a
   permanent, queryable home below the injected tier.
 - NOT for: procedural lessons (evidence-gated-lessons owns those), prose digests
-  (deep-memory sections), raw primary data (era files / scans).
+  (the reference tier, `agent-governance/reference/`), raw primary data (era
+  files / scans).
 
 ## Location
 
@@ -73,7 +74,8 @@ python3 $M/memq.py add-relation <from> <to> <type> <source> [attrs-json] [valid_
 - Confidence: `measured` = verified in primary data; `reported` = user or a doc
   states it; `inferred` = deduced (say so).
 - **One home per fact.** This graph is the home for structured facts;
-  deep-memory sections hold prose digests; MEMORY.md holds pointers only. Link,
+  the reference tier (`agent-governance/reference/`, topical digest files)
+  holds prose; MEMORY.md holds pointers only. Link,
   don't copy.
 - A changed relationship (job, move, status): insert a new relation row with the
   new window and set the old row's `valid_to`. **Never delete rows** — the graph
@@ -99,5 +101,6 @@ python3 $M/memq.py add-relation <from> <to> <type> <source> [attrs-json] [valid_
   NULL on column selects.
 - Re-running `seed_graph.py` is safe (idempotent) and never touches rows added
   via `memq.py`.
-- For anything not in the graph, check the deep-memory sections first, then the
+- For anything not in the graph, check the reference tier
+  (`agent-governance/reference/`) first, then the
   raw era files — don't guess.

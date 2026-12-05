@@ -36,7 +36,9 @@ periodic sweep across all of them.
 ## The pass (one run, in order)
 
 1. **Inventory.** Read Hermes memory (the two stores), this profile's skill list
-   (names + descriptions), the deep-tier file `~/.hermes/agent-governance/deep-memory.md`, the
+   (names + descriptions), the reference tier `~/.hermes/agent-governance/reference/`
+   (topical digest files; the old single `deep-memory.md` file was retired in
+   favor of it), the
    lessons corpus `~/.hermes/agent-governance/lessons.md` (Pattern-Keys + statuses), and
    recent sessions (session_search) for corrections, repeated
    mistakes, and new standing facts.

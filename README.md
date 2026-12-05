@@ -41,10 +41,17 @@ agent (auto-approval scope, hard stops, pause/remove conventions).
 only as doctrine, now runs on this host as the structured-fact reference tier.
 Proven by `memory-graph/seed_example.py` (11 checks, example data only).
 
+**Update 2026-12-04:** skills re-synced to the live instance. The memory
+topology changed on this host (2026-11-27): the single deep-tier digest file
+`deep-memory.md` was retired in favor of a `reference/` directory of topical
+digest files — `nightly-consolidation`, `memory-graph`, and the graph README
+now describe that tier generically. `skills/dynamic-reasoning-routing/` was
+added (reasoning-effort routing policy for a local multi-model team).
+
 ## Repository layout
 
 ```
-skills/                       # the six governance skills (procedural memory)
+skills/                       # the seven governance skills (procedural memory)
   evidence-gated-lessons/     # lesson format, evidence key, Pattern-Key dedupe, suspension
     references/ledger-schema.md
   controlled-gate-template/   # deterministic gate + control-arm harness
@@ -55,6 +62,7 @@ skills/                       # the six governance skills (procedural memory)
   construct-publish-gate/     # pre-ship schema validation for agent constructs
     references/agent-construct.schema.json
   memory-graph/               # SQLite life-fact graph: when + how (added 2026-11-16)
+  dynamic-reasoning-routing/  # reasoning-effort routing for a local model team (added 2026-12-04)
 memory-graph/                 # the graph construct (added 2026-11-16)
   schema.sql                  # helo core + entities/relations/facts + FTS5
   memq.py                     # read-only query + evidence-gated write CLI

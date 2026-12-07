@@ -13,6 +13,32 @@ The discipline throughout is *measured, not assumed*: every rule carries an
 evidence key, every gate is verified against a control arm, and any failure
 becomes a hard stop that names what is missing.
 
+## Start here
+
+Xermes does not install an agent. It is the governance layer you add once an agent runtime is running. Find the row that matches where you are.
+
+| Where you are | Next step |
+|---|---|
+| No local agent yet | Install Hermes Agent with the official [installation guide](https://hermes-agent.nousresearch.com/docs/getting-started/installation), then work through the [quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart). Come back when you can hold a conversation with it. |
+| Hermes is running | Add two skills first: `skills/session-bookend/` (each session opens with standing context and closes with a handoff) and `skills/evidence-gated-lessons/` (every lesson records how it was confirmed). Copy each folder into your Hermes `skills/` directory. |
+| You want structured memory | Run the memory-graph walkthrough below, then follow the adoption steps in [`memory-graph/README.md`](memory-graph/README.md). |
+| You run several local models | Read `skills/dynamic-reasoning-routing/` for how much reasoning effort each model in the team should spend. |
+| You build or publish agent constructs | Add `skills/controlled-gate-template/` and `skills/construct-publish-gate/`. |
+
+Add `skills/nightly-consolidation/` last. It proposes merges and retirements across lessons and memory, so it pays off once lessons are accumulating.
+
+### Walkthrough: the memory graph
+
+Uses example data only and never touches a live store. Needs Python 3 whose SQLite build includes FTS5.
+
+```bash
+git clone https://github.com/jordanmrash/Xermes.git
+cd Xermes/memory-graph
+python3 seed_example.py
+```
+
+The script builds a temporary database and exercises the full loop: initialisation, an idempotent seed, full-text search, trigger rejection of a write without evidence, the read-only path and a smoke test of the `memq.py` CLI. It then cleans up. All 11 checks must pass, with exit code 0.
+
 ## The gap these patterns fill
 
 An agent runtime's capability layer (terminal, browser, files, scheduling) is

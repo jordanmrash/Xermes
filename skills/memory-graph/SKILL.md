@@ -74,9 +74,9 @@ python3 $M/memq.py add-relation <from> <to> <type> <source> [attrs-json] [valid_
 - Confidence: `measured` = verified in primary data; `reported` = user or a doc
   states it; `inferred` = deduced (say so).
 - **One home per fact.** This graph is the home for structured facts;
-  the reference tier (`agent-governance/reference/`, topical digest files)
-  holds prose; MEMORY.md holds pointers only. Link,
-  don't copy.
+  the reference tier (`agent-governance/reference/`, 8 topical files;
+  deep-memory.md retired 2026-11-27) holds prose; MEMORY.md holds
+  pointers only. Link, don't copy.
 - A changed relationship (job, move, status): insert a new relation row with the
   new window and set the old row's `valid_to`. **Never delete rows** — the graph
   is append-only history (helo doctrine).

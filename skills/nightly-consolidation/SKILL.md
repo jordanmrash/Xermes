@@ -37,8 +37,7 @@ periodic sweep across all of them.
 
 1. **Inventory.** Read Hermes memory (the two stores), this profile's skill list
    (names + descriptions), the reference tier `~/.hermes/agent-governance/reference/`
-   (topical digest files; the old single `deep-memory.md` file was retired in
-   favor of it), the
+   (8 topical files; deep-memory.md retired 2026-11-27), the
    lessons corpus `~/.hermes/agent-governance/lessons.md` (Pattern-Keys + statuses), and
    recent sessions (session_search) for corrections, repeated
    mistakes, and new standing facts.

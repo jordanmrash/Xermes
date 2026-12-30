@@ -79,3 +79,37 @@ Do not commit secrets, credentials, browser state, machine-specific paths, priva
 workspace logs, or internal-only status artifacts into a construct definition or its
 evidence. Machine-specific state is INTENTIONALLY excluded from the public schema —
 keep it that way.
+
+## Syncing a published construct repo against the live instance
+
+When asked "does the public repo need updating?" (Xermes, ACL, helo):
+
+1. **Push state ≠ content state.** `git fetch && git status -sb` proves the
+   remote matches local; content staleness is measured by diffing each shared
+   path against the live counterpart: `diff -rq <repo>/skills/<name>
+   ~/.hermes/skills/<name>`. Prefer the `gh` CLI when installed and authed
+   (`command -v gh`; `gh repo view`, `gh api`); otherwise `curl -s
+   https://api.github.com/users/<user>/repos` (no token for public repos).
+2. **Grep the repo for retired terminology** (retired file names, old topology
+   words, stale version strings) — stale *wording* is the common failure, not
+   stale code. Re-read any "verified/tested against" sections; dates and
+   version numbers go stale silently.
+3. **Before declaring a construct "missing" from the repo, read the live
+   construct's Publishing/attribution section** — it often names its sanitized
+   public copy under a different directory name; a local-vs-repo name mismatch
+   is deliberate, sync in place, don't add a duplicate.
+4. **Personal-identifier scan on every changed file** (family names, address,
+   email, personal project names, `/Users/` paths) before push. Public stack
+   names (models, runtimes, servers) are fine — the author publishes his
+   stack. PITFALL: `git status --short` lists untracked dirs with a trailing
+   `/` which silently drops them from a naive file-list scan — enumerate
+   explicit file paths or use `git status --porcelain -uall`, and rescan any
+   new file the first scan missed.
+5. **Do not port live-only tweaks that leak local paths** (e.g. a venv path
+   added to a command comment) — keep the repo copy sanitized even though it
+   then differs from live.
+6. **Run the repo's own verification battery** (e.g. `python3
+   memory-graph/seed_example.py`, `python3 setup/scripts/verify_stack.py`)
+   before commit, and update recorded results/dates only if they actually
+   pass. Push to the public repo is a hard stop — explicit per-action
+   approval.

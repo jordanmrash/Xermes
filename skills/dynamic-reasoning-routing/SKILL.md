@@ -15,7 +15,7 @@ metadata:
 A standing policy that maps *task difficulty* to an explicit reasoning-effort
 level and a target model, so a multi-model local stack is used deliberately
 instead of every call inheriting one default. The concrete model names below
-are this host's stack (oMLX-served Qwen 3.8 27B + Inkling 2 Mini via an
+are this host's stack (oMLX-served Qwen4-35B-A3B (the host's large model since 2026-12; previously Qwen 3.8 27B) + Inkling 2 Mini via an
 omlx-team MCP server); the routing *shape* is portable to any strong/weak
 model pair.
 

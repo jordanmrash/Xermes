@@ -1,0 +1,33 @@
+# Hermes config fragment — MERGE into ~/.hermes/config.yaml
+#
+# Steps:
+# 1. Replace {{MAIN_MODEL_ID}} with the plan's model_default (repo basename)
+#    and {{WORKER_MODEL_ID}} with the plan's worker_model_default (repo basename).
+# 2. Delete the worker lines on non-team tiers (no worker in the plan).
+# 3. MERGE into the existing ~/.hermes/config.yaml — never overwrite. Back up first:
+#      cp ~/.hermes/config.yaml ~/.hermes/config.yaml.bak-$(date +%Y%m%d)
+#    Alternative: apply keys one at a time with
+#      hermes config set <section.key> <value>
+# No secrets, no personal paths, no machine-specific values.
+
+model:
+  default: "{{MAIN_MODEL_ID}}"
+  provider: "custom"
+  base_url: "http://127.0.0.1:8000/v1"
+
+agent:
+  reasoning_effort: "medium"
+  reasoning_overrides:
+    "{{MAIN_MODEL_ID}}": medium
+    # Team tiers only (delete on non-team tiers):
+    "{{WORKER_MODEL_ID}}": medium
+  # Per-model tuning per the dynamic-reasoning-routing skill.
+
+compression:
+  # NOTE: Hermes floors the compression threshold at 0.75 for models with
+  # context under 512K, so threshold 0.50 only binds on 1M-ctx setups.
+  threshold: 0.50
+  proactive_prune_tokens: 48000
+  # threshold_tokens is intentionally omitted: set it (e.g. 160000) only on
+  # 512K+ context models. Example:
+  # threshold_tokens: 160000

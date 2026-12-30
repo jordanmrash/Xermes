@@ -1,0 +1,155 @@
+{
+  "_meta": {
+    "purpose": "Canonical hardware-tier -> model data for the Xermes bootstrap (setup/). Scripts and docs read this file; nothing model-specific is hard-coded elsewhere.",
+    "verified": "2026-12-29",
+    "verification": [
+      "All Hugging Face repo IDs in this file returned HTTP 200 from https://huggingface.co/api/models/<repo> on 2026-12-14.",
+      "Disk/resident figures come from model cards and community tables cited per tier (sources inline).",
+      "Figures marked MEASURED come from a 128GB Apple M4 Max host running oMLX 0.8.5 (2026-12).",
+      "Stack battery (setup/scripts/verify_stack.py, 13 checks) re-run 2026-12-29 on oMLX 0.8.9 + Hermes v1.1.2: 11 passed, 0 failed, 1 warning (intentional skill-name mismatch: repo memory-graph vs live memory-graph-db), 1 skipped (model cached). STACK: PROVEN."
+    ],
+    "tier_selection": "Pick the tier with the largest min_ram_gb that is <= detected unified memory. RAM detection: sysctl -n hw.memsize (bytes).",
+    "serving_name_rule": "oMLX serves a model under its repo basename (e.g. mlx-community/Qwen4-35B-A3B-oQ6e-mtp -> Qwen4-35B-A3B-oQ6e-mtp). That basename is the model id Hermes uses."
+  },
+  "host_requirements": {
+    "arch": "arm64 (Apple Silicon only)",
+    "omlx_min_macos": "15.0",
+    "hermes_macos_desktop": "13.0+ (Ventura), Apple Silicon; CLI via install.sh supports more",
+    "ram_min_gb": 16,
+    "omlx_install": {
+      "app": "DMG from https://omlx.ai (menu-bar app; signed/notarized; installs the ~/.omlx/bin/omlx CLI shim; in-app auto-update)",
+      "brew": "brew tap jundot/omlx && brew install jundot/omlx/omlx",
+      "source": "git clone https://github.com/jundot/omlx && cd omlx && make install (Python 3.10+)",
+      "server": "OpenAI+Anthropic-compatible API on http://127.0.0.1:8000/v1; admin dashboard at /admin; reads the standard Hugging Face cache (~/.cache/huggingface/hub) - no re-download of existing pulls"
+    },
+    "hermes_install": {
+      "desktop": "DMG from https://hermesagent.com (macOS 13+, Apple Silicon)",
+      "cli": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+      "config": "~/.hermes/config.yaml; one-shot test: hermes -z '<prompt>'",
+      "verified_version": "v1.1.2 (2026.9.24) on 2026-12-29"
+    },
+    "model_fetch": "hf download <repo> after: python3 -m pip install -U 'huggingface_hub[hf_xet]'. Default HF cache is read by oMLX - do NOT pass --local-dir."
+  },
+  "tiers": [
+    {
+      "id": "16gb",
+      "min_ram_gb": 16,
+      "main": {
+        "repo": "mlx-community/gemma-4-12B-it-4bit",
+        "disk_gb": 6.74,
+        "resident_gb": 9,
+        "source": "model card: 6.74 GB MLX 4-bit; LLMCheck 2026-12-06: best 16GB pick (score 66, ~17 tok/s est. on 16GB M6, needs 9 GB)"
+      },
+      "worker": null,
+      "optional_higher_quality": {
+        "repo": "mlx-community/gemma-4-12B-it-qat-4bit",
+        "disk_gb": 11,
+        "note": "QAT-tuned; fits 16GB but tighter alongside OS and apps"
+      },
+      "disk_free_needed_gb": 15,
+      "notes": "Qwen4-35B-A3B does NOT fit: smallest MLX builds (2-bit 14.59GB + 10.24GB PLE table; 3-bit-text 24.35GB) exceed the ~11.8 GiB Metal ceiling reported on 16GB M5 Air hardware (community experiment, kantarcise/learning-llms#84)."
+    },
+    {
+      "id": "24gb",
+      "min_ram_gb": 24,
+      "main": {
+        "repo": "mlx-community/Qwen4-35B-A3B-oQ3e-mtp",
+        "disk_gb": 28.74,
+        "resident_gb": 17,
+        "source": "HF Qwen4 discussion #105 table: ~17.01 GiB resident via SSD streaming of the 20.5B PLE table"
+      },
+      "worker": null,
+      "disk_free_needed_gb": 40,
+      "notes": "Tight tier: keep conversation contexts modest; SSD offload does the heavy lifting. First tier where the Qwen4 family fits."
+    },
+    {
+      "id": "32gb",
+      "min_ram_gb": 32,
+      "main": {
+        "repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+        "disk_gb": 32.8,
+        "resident_gb": 24.7,
+        "source": "ddalcu MLX-Serve-8bit table: 24.7 GB to load (36GB Mac); LLMCheck: Qwen4-35B-A3B needs 27GB min, best pick for the <=32GB tier (score 85)"
+      },
+      "worker": null,
+      "disk_free_needed_gb": 45,
+      "notes": "48GB machines should prefer the 48gb tier's pick (oQ6e-mtp with SSD offload or oQ5e-mtp)."
+    },
+    {
+      "id": "48gb",
+      "min_ram_gb": 48,
+      "main": {
+        "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+        "disk_gb": 45.4,
+        "resident_gb": 30.8,
+        "ssd_offload_recommended": true,
+        "source": "model card: SSD N-gram Offload on -> 30.8 GB / 28.7 GiB resident; ddalcu table: 33.5 GB to load (48GB Mac)"
+      },
+      "worker": null,
+      "disk_free_needed_gb": 60,
+      "notes": "Single-model tier: no room for a concurrent worker. Alternative: oQ5e-mtp (39.7GB disk) if you prefer in-RAM headroom over offload."
+    },
+    {
+      "id": "64gb",
+      "min_ram_gb": 64,
+      "main": {
+        "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+        "disk_gb": 45.4,
+        "resident_gb": 30.8,
+        "ssd_offload_recommended": true,
+        "source": "as 48gb tier; 8-bit alternative: ddalcu/Qwen4-35B-A3B-MLX-Serve-8bit (42.2 GB to load, 64GB Mac)"
+      },
+      "worker": {
+        "repo": "mlx-community/Inkling-2-Mini-oQ4e-mtp",
+        "disk_gb": 16.8,
+        "resident_gb": 15.7,
+        "source": "model card: 16.847 GB / 15.690 GiB total (26.4B MoE, 3.4B active, multimodal, up to 1M ctx)"
+      },
+      "disk_free_needed_gb": 75,
+      "notes": "First team tier (main + fast worker, ~46GB resident with offload). Tighter alternative worker: mlx-community/Inkling-2-Mini-oQ3e-mtp (12.7 GiB)."
+    },
+    {
+      "id": "128gb",
+      "min_ram_gb": 128,
+      "main": {
+        "repo": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+        "disk_gb": 45.4,
+        "resident_gb": 30.1,
+        "ssd_offload_recommended": true,
+        "source": "MEASURED 2026-12 on 128GB M4 Max, oMLX 0.8.5, SSD n-gram offload: 30.1GB resident, ~148 tok/s warm. With DFlash2 drafter (oMLX 0.8.9, incoai/Qwen4-35B-A3B-DFlash2): +13-44% decode, warm ~152-195 tok/s on 128-token probes (2026-12-29). In-RAM alternatives: ddalcu 8-bit (42.2GB load) or BF16 (74.9GB)."
+      },
+      "worker": {
+        "repo": "mlx-community/Inkling-2-Mini-oQ4e-mtp",
+        "disk_gb": 16.8,
+        "resident_gb": 15.7,
+        "source": "as 64gb tier"
+      },
+      "optional_solo_performance": {
+        "repo": "Jundot/Qwen3.8-Flash-Next-oQ4e-mtp",
+        "resident_gb": 79.5,
+        "hard_rule": "SOLO ONLY - never loaded concurrently with the Qwen4 main model. Swap, do not add.",
+        "source": "resident figure MEASURED on the 128GB M4 Max host (2026-12)"
+      },
+      "disk_free_needed_gb": 130,
+      "notes": "Full governance-stack tier: team routing (dynamic-reasoning-routing skill) plus optional solo high-performance mode."
+    }
+  ],
+  "omlx_model_settings": {
+    "_source": "proven live settings on the 128GB M4 Max host (oMLX 0.8.5, re-verified on 0.8.9 2026-12-29, ~/.omlx/model_settings.json); apply via the oMLX admin dashboard",
+    "Qwen4-35B-A3B-oQ6e-mtp": { "max_context_window": 1048576, "temperature": 1.0, "top_p": 0.95, "top_k": 20 },
+    "Inkling-2-Mini-oQ4e-mtp": { "max_context_window": 262144, "temperature": 1.0, "top_p": 0.95, "top_k": 20 },
+    "Qwen3.8-Flash-Next-oQ4e-mtp": { "max_context_window": 262144, "temperature": 1.0, "top_p": 0.95, "top_k": 20 },
+    "_note_16gb": "No verified oMLX settings for the 16gb-tier model yet - use oMLX defaults until measured on real 16GB hardware.",
+    "_note_dflash": "Optional on the 128gb tier: DFlash2 speculative decoding (oMLX 0.8.9 native). Drafter incoai/Qwen4-35B-A3B-DFlash2 goes in ~/.omlx/drafts/ (NOT models/); per-model settings dflash_enabled=true + dflash_draft_model=<absolute path> + mtp_enabled=false. Measured +13-44% decode, lossless. Full procedure: setup/config-templates/omlx-settings.md section (e)."
+  },
+  "hermes_config_values": {
+    "_source": "proven live agent config (2026-12), portable subset only - no machine-specific or secret values",
+    "model": { "provider": "custom", "base_url": "http://127.0.0.1:8000/v1" },
+    "agent": { "reasoning_effort": "medium" },
+    "compression": {
+      "threshold": 0.5,
+      "proactive_prune_tokens": 48000,
+      "_note": "Hermes floors the compression threshold at 0.75 for models with context under 512K, so threshold 0.50 only binds on 1M-ctx setups. threshold_tokens is intentionally omitted: set it (e.g. 160000) only on 512K+ context models."
+    }
+  }
+}

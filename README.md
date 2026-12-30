@@ -19,6 +19,7 @@ Xermes does not install an agent. It is the governance layer you add once an age
 
 | Where you are | Next step |
 |---|---|
+| New Mac, full local stack | Follow [setup/README.md](setup/README.md) (agents: [AGENTS.md](AGENTS.md)) — RAM-detected oMLX + model + Hermes + governance config, proven by a 13-check battery. |
 | No local agent yet | Install Hermes Agent with the official [installation guide](https://hermes-agent.nousresearch.com/docs/getting-started/installation), then work through the [quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart). Come back when you can hold a conversation with it. |
 | Hermes is running | Add two skills first: `skills/session-bookend/` (each session opens with standing context and closes with a handoff) and `skills/evidence-gated-lessons/` (every lesson records how it was confirmed). Copy each folder into your Hermes `skills/` directory. |
 | You want structured memory | Run the memory-graph walkthrough below, then follow the adoption steps in [`memory-graph/README.md`](memory-graph/README.md). |
@@ -126,6 +127,18 @@ history, credentials, browser state, and local machine paths. The repository
 holds patterns, formats, the sanitized corpus, and the adoption record —
 nothing that identifies a machine or a person beyond the author's public
 professional identity.
+
+## Tested against
+
+- oMLX 0.8.9
+- Hermes v1.1.2 (2026.9.24)
+- Qwen4-35B-A3B-oQ6e-mtp (local build 2026-12-05; model card updated 2026-12-07) + DFlash2 drafter (oMLX 0.8.9 native support)
+- Host — Apple M4 Max, 128GB unified, macOS 27.2.1
+- python3 — 3.9.6
+- Setup battery first run 2026-12-14; re-run 2026-12-29 on oMLX 0.8.9 / Hermes v1.1.2 — STACK: PROVEN (11 passed, 0 failed, 1 warning: intentional skill-name mismatch, 1 skipped: model cached)
+
+128GB-tier resident figures are MEASURED on that host; 16–64GB tier figures
+are from cited model cards/tables, not measured on hardware of that class.
 
 ## Attribution
 

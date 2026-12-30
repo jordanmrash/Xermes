@@ -91,11 +91,12 @@ were NOT adopted — they describe machinery this Hermes instance does not run.
 - **Trigger:** false-success
 - **Rule:** Never read a checker's exit code through a pipe. `cmd | tail` reports tail's status, not the checker's. Run the check bare, or capture `${PIPESTATUS[0]}`.
 - **Delivered-to:** any (host-agnostic)
-- **Hits:** 1
+- **Hits:** 2
 - **Failed:** Running `python lesson_check.py cowork-lessons.md 2>&1 | tail -25; echo "EXIT=$?"` during the 2026-08-29 audit. It printed `EXIT=0`. The checker had actually exited 1 on a real FAIL - a `promotion_due` defect introduced minutes earlier in the same session by setting `agent-recommends-edit-without-reading-file` to Hits 2 without a `Promoted-to` or `Promotion` line.
 - **Why:** In bash `$?` after a pipeline is the exit status of the LAST element, and `tail` almost always succeeds. The FAIL line was visible in the captured stdout, so the defect was caught by reading the output - but the exit code, which is the part a job or a gate would branch on, said the opposite. A batch job wrapping this pattern would have recorded a clean run. Same shape as the always-exits-zero defect the `_template-job.bat` contract was written to stop, but reached through a pipe rather than through a missing error check - so the job contract does not cover it.
 - **Worked:** Re-ran the checker bare with stdout discarded - `python lesson_check.py cowork-lessons.md >/dev/null 2>&1; echo $?` - which returned 1 and exposed the real state. Fixed the underlying defect by authoring a `Promotion:` line, then re-verified: `lesson_check` exit 0, `lesson_gate.py audit` clean at 46 rules from 82 entries, digest byte-identical so no second instructions write was needed.
 - **Evidence:** measured - both exit codes read in the same session, 0 through the pipe and 1 bare
+- **Hit 2, 2026-12-29:** `hf download <repo> ... 2>&1 | tail -5; echo "V2_EXIT=$?"` reported exit 0 for a transfer that had actually left 2 of 34 files incomplete (an earlier run of the same command was killed mid-flight). The exit code belonged to `tail` again. Completion was provable only from artifact state: shard count, per-file sizes against the repo manifest, and the repo's SHA256SUMS (26/26 verified). Rule extended: for transfers, verify the ARTIFACT (checksums), never the exit status — a pipe-clean exit says nothing about bytes on disk.
 - **See also:** verifier-warns-on-proxy-not-the-defect, verification-scoped-away-from-the-risk, agent-claims-action-before-doing-it
 ### A check that warns on a proxy trains you to ignore the real ones
 - **Pattern-Key:** verifier-warns-on-proxy-not-the-defect
@@ -360,6 +361,43 @@ Third instance, same day, different file: a rule-numbering check on `myvoice/SKI
 - **Worked:** Read the job with `read_text_file` before relying on the stored scope, and let the commit stat prove it. Commit ac6d9ec carried all four scripts - `lesson_brief.py`, `lesson_brief_selftest.py`, `lesson_check.py`, `lesson_check_selftest.py` - 8 files, 245 insertions, and `git status --short` empty afterwards. Corrected the memory in the same pass, keeping the half still true (the PC's local OneDrive copy can lag a cloud write, and robocopy exit 0 means nothing was copied) and deleting the half that is not.
 - **Evidence:** measured - the robocopy line read verbatim from the job before the run, and all four scripts present in the commit stat afterwards
 - **See also:** git-repo-clean-not-dirty, onedrive-cloud-to-laptop-lag, bridge-devtunnel-declared-dead-without-reprobe
+
+### A config CLI that splits dotted keys writes junk while reporting success
+- **Pattern-Key:** config-set-dotted-key-splits-silently
+- **Date:** 2026-12-29
+- **Trigger:** failure
+- **Rule:** When a config CLI treats `.` as a path separator, keys that CONTAIN dots (model IDs like `...-v2.0-MLX-6bit`) get split into nested junk — and the CLI can still print success. Read every write back, and for dotted leaf keys use a surgical file splice + re-parse with the consumer's own YAML parser.
+- **Delivered-to:** any (host-agnostic)
+- **Hits:** 1
+- **Failed:** `hermes config set reasoning_overrides.Qwen4-35B-A3B-Unbound-v2.0-MLX-6bit medium` printed a set-confirmation, but wrote a nested `Qwen4-35B-A3B-Unbound-v2: {0-MLX-6bit: medium}` under a NEW top-level section instead of the flat dotted key beside its siblings. A second attempt against the correct section did the same split under the live section. Both junk entries had to be unset; the flat key was then written by direct splice and verified with the app's own ruamel parser.
+- **Why:** The key-path parser splits on every dot before it ever looks the target up; a model ID with a version number is indistinguishable from a nesting path. The success message reflects "a write happened", not "the intended key exists" — so the confirmation is evidence about the CLI, not about the config.
+- **Worked:** Back up the file, splice the exact line in beside a known-good sibling entry, re-parse with the same parser the consumer uses (ruamel safe mode in the app's venv), assert the flat key exists and no junk key was created, diff against the backup to prove one line changed. Then the app's own check command + a config-get read-back.
+- **Evidence:** measured — junk entries read back from the file after both set attempts; final state verified by parser assert + diff (one added line) + app-level check.
+- **See also:** verifier-pipe-masks-the-exit-code
+
+### The first generations after a reload are cold — measure warm or measure nothing
+- **Pattern-Key:** benchmark-first-gens-after-reload-are-cold
+- **Date:** 2026-12-29
+- **Trigger:** near-miss
+- **Rule:** After any model (re)load, settings reload, or cache reset, discard the first 1-2 generations (5 after a full cache deep-reset) before benchmarking or judging speed. Cold generations can read at half of warm steady-state and will trigger a rollback of a config that was actually fine.
+- **Delivered-to:** any (host-agnostic)
+- **Hits:** 1
+- **Failed:** Nearly twice. (1) 2026-12-22: a post-reload generation read 62 tok/s against a 135 tok/s steady state — looked like a -57% regression from a speculative-decoding change that a clean interleaved A/B later proved was +13-44% FASTER. (2) 2026-12-29: after a cache deep-reset, three consecutive count-probe generations read 73-92 tok/s against a ~195 warm baseline; the same prompts, minutes later and fully warm, read 177-197.
+- **Why:** Speculative-decoding components (PLE tables, draft weights) stream from SSD on first use after a reset; early generations pay that IO while later ones run from cache. The slow numbers are real measurements of a transient state, not of the configuration — which is exactly why they mislead: they look like evidence about the change under test.
+- **Worked:** Interleaved A/B (alternate configs round-robin, same prompts, temp 0) with warm-up generations discarded, on an idle disk, reporting per-round numbers so a single cold sample can't move the verdict. The clean run reversed the contaminated verdict.
+- **Evidence:** measured — both incidents logged with timestamps; the 73→195 ramp captured generation-by-generation on 2026-12-29; the A/B that overturned the first false verdict is recorded in the host's reference doc.
+
+### Bulk throughput collapse with clean ping and zero retransmits is shaping, not congestion
+- **Pattern-Key:** network-diagnose-shaping-not-congestion
+- **Date:** 2026-12-29
+- **Trigger:** better-approach
+- **Rule:** When bulk TCP collapses to a fraction of line rate, probe before blaming: clean ping (low loss) + zero TCP retransmits + collapse across MULTIPLE unrelated hosts = deliberate shaping or QoS, not congestion or Wi-Fi. One range-probe per host settles it in a minute.
+- **Delivered-to:** any (host-agnostic)
+- **Hits:** 1
+- **Failed:** Nothing shipped — but the first hypothesis (congestion / Wi-Fi degradation / remote server) would have sent the fix in the wrong direction for hours. A 46.8GB download stalled from 14MB/s to 40-173KB/s mid-flight, right after a sustained 13GB burst.
+- **Why:** Congestion produces retransmits and lossy pings; a broken radio produces per-link variance; a throttled remote produces host-specific slowdowns. Shaping produces the opposite signature on every axis at once: latency clean, retransmits zero, PHY at full rate, and every probed host equally slow.
+- **Worked:** 20MB range probes against four unrelated hosts (model CDN, Cloudflare, OVH, a mirror) — all collapsed equally; ping clean at 61ms/0%; Wi-Fi PHY at 1200Mbps 802.11ax; zero TCP retransmits in netstat counters; no proxy/VPN/filter present. Diagnosis: shaping after the sustained burst. Resolution: a different network path (hotspot, 34MB/s restored); an auto-resume watcher (probe every 10 min, resume after 2 consecutive fast probes) covered the wait.
+- **Evidence:** measured — probe rates, ping stats, PHY rate, retransmit counters and proxy state all read in the same session; throughput restored on the alternate path.
 
 ## Open questions
 ### Five review rounds hardened a skill that had never run once
